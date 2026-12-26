@@ -1,0 +1,8 @@
+{
+"vocab":[{"level":"N5","word":"勉強","reading":"べんきょう","meaning":"học tập","example":"毎日日本語を勉強します。\nHằng ngày tôi học tiếng Nhật."}],
+"kanji":[{"level":"N5","char":"休","reading":"On: キュウ / Kun: やすむ","meaning":"HƯU: nghỉ","story":"Người (亻) dựa vào gốc cây (木) để nghỉ.","words":"休日（きゅうじつ）: ngày nghỉ","example":"日曜日は休みます。"}],
+"grammar":[{"level":"N5","pattern":"V-てください","meaning":"Hãy làm ~","context":"Nhờ vả, yêu cầu lịch sự","example":"ここに名前を書いてください。"}],
+"reading":[{"level":"N5","title":"わたしの一日","text":"わたしは毎朝六時に起きます。それから、パンを食べます。","translation":"Sáng nào tôi cũng dậy lúc 6 giờ. Sau đó tôi ăn bánh mì.","questions":[{"q":"何時に起きますか。","options":["五時","六時","七時"],"answer":1,"explain":"Bài viết: 六時に起きます。"}]}],
+"listening":[{"level":"N5","title":"あいさつ","audio":"","script":"おはようございます。今日はいい天気ですね。"}],
+"tests":[{"level":"N5","title":"Đề luyện mẫu","year":"","questions":[{"q":"「水」の読み方は？","options":["みず","ひ","き"],"answer":0,"explain":"水 đọc là みず."}]}]
+}

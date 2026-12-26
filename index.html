@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Học tiếng Nhật N5–N1</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#17233d;--mute:#5d6880;--ai:#24467c;--shu:#c8402f;--line:#d9dfea}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111827;--card:#1a2336;--ink:#e8ecf5;--mute:#9aa6bd;--ai:#8fb0ea;--shu:#f07b68;--line:#2e3a52}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,"Noto Sans JP",sans-serif}
+header{position:sticky;top:0;background:var(--card);border-bottom:3px solid var(--ai);padding:8px max(12px,calc(50% - 450px))}
+nav{display:flex;gap:4px;overflow-x:auto;padding:3px 0}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 12px}
+button{cursor:pointer;white-space:nowrap}button.on{background:var(--ai);color:var(--card);border-color:var(--ai)}
+main{max-width:924px;margin:auto;padding:16px 12px 60px}
+article{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:0 0 12px}
+.jp{font-size:1.6rem;font-weight:700}.big{font-size:3.5rem;font-family:serif;line-height:1.2}
+.mute{color:var(--mute)}.due{color:var(--shu);font-weight:700}
+.pre{white-space:pre-wrap}textarea,.wide{width:100%}iframe,video{width:100%;aspect-ratio:16/9;border:0}audio{width:100%}
+</style></head><body>
+<header><nav id="lv"></nav><nav id="tabs"></nav></header><main id="m"></main>
+<script>
+const LV=['N5','N4','N3','N2','N1'],DAYS=[1,3,7,14,30,60];
+const TABS={home:'Ôn tập',vocab:'Từ vựng',kanji:'Kanji',grammar:'Ngữ pháp',reading:'Đọc',listening:'Nghe',shadow:'Shadowing',tests:'Đề thi',data:'Nội dung'};
+const TYPES=['vocab','kanji','grammar','reading','listening','tests'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}};
+const save=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{alert('Bộ nhớ đầy, không lưu được')}};
+let level=load('level','N5'),tab='home',q='',base={},mine=load('mine',{}),cards=load('cards',{});
+const today=(add=0)=>{const d=new Date();d.setDate(d.getDate()+add);return d.toLocaleDateString('sv')};
+const key=(t,x)=>t+'|'+x.level+'|'+(x.word||x.char||x.pattern||x.title);
+function all(t){const m=new Map();[...(base[t]||[]),...(mine[t]||[])].forEach(x=>m.set(key(t,x),x));return [...m.values()]}
+const list=t=>all(t).filter(x=>x.level===level&&JSON.stringify(x).toLowerCase().includes(q.toLowerCase()));
+const due=()=>Object.keys(cards).filter(k=>cards[k].due<=today());
+const find=k=>all(k.split('|')[0]).find(x=>key(k.split('|')[0],x)===k);
+const p=(label,v)=>v?`<div class="pre"><span class="mute">${label}:</span> ${esc(v)}</div>`:'';
+const front=(t,x)=>`<div class="${t==='kanji'?'big':'jp'}">${esc(x.word||x.char||x.pattern)}</div>`;
+const back=(t,x)=>p('Cách đọc',x.reading)+p('Nghĩa',x.meaning)+p('Bối cảnh',x.context)+p('Câu chuyện nhớ chữ',x.story)+p('Từ ví dụ',x.words)+p('Ví dụ',x.example);
+const speak=(text,rate=1)=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=rate;speechSynthesis.speak(u)};
+const speeds=id=>`<label>Tốc độ <select data-speed="${id}">${[.5,.75,1,1.25,1.5].map(v=>`<option ${v===1?'selected':''}>${v}</option>`).join('')}</select></label>`;
+const empty='<article>Chưa có nội dung cho cấp độ này. Vào tab “Nội dung” để thêm.</article>';
+
+const view={
+ home(){const d=due();return `<article><h2>Hôm nay cần ôn <span class="due">${d.length}</span> thẻ</h2>
+ <p class="mute">Đã lưu ${Object.keys(cards).length} thẻ. Lịch ôn: ${DAYS.join(', ')} ngày.</p>
+ <button data-a="notify">Bật thông báo nhắc ôn</button></article><div id="card"></div>`},
+ data(){return `<article><h2>Thêm nội dung</h2><p>Chọn file JSON theo mẫu trong <b>data.json</b>. Mục trùng sẽ được ghi đè.</p>
+ <input type="file" id="imp" accept=".json"><p><button data-a="export">Tải bản sao lưu</button></p></article>`},
+ shadow(){const s=load('shadow',{url:'',script:''});return `<article><h2>Luyện shadowing</h2>
+ <input class="wide" id="url" placeholder="Dán link YouTube hoặc link file mp3/mp4" value="${esc(s.url)}">
+ <p><button data-a="open">Mở link</button> hoặc chọn file <input type="file" id="file" accept="audio/*,video/*"></p>
+ <div id="player"></div>${speeds('sh')} <label><input type="checkbox" id="loop"> Lặp lại (file)</label>
+ <p><textarea id="script" rows="8" placeholder="Dán script để đọc theo (tự lưu)">${esc(s.script)}</textarea></p></article>`}
+};
+const items={
+ reading:(x,i)=>`<h3>${esc(x.title)}</h3><p class="pre jp" style="font-size:1.15rem;font-weight:400">${esc(x.text)}</p><details><summary>Bản dịch</summary><p class="pre">${esc(x.translation)}</p></details>`+quiz(x.questions,'r'+i),
+ listening:(x,i)=>`<h3>${esc(x.title)}</h3>${x.audio?`<audio controls id="au${i}" src="${esc(x.audio)}"></audio>`:`<button data-a="tts" data-i="${i}">Nghe (giọng máy)</button> `}${speeds(i)}<details><summary>Script</summary><p class="pre">${esc(x.script)}</p></details>`+quiz(x.questions,'l'+i),
+ tests:(x,i)=>`<h3>${esc(x.title)} ${esc(x.year||'')}</h3><details><summary>Làm bài</summary>${quiz(x.questions,'t'+i)}</details>`
+};
+function quiz(qs,id){if(!qs?.length)return'';return `<form>${qs.map((c,n)=>`<fieldset data-ans="${+c.answer}"><legend>${n+1}. ${esc(c.q)}</legend>${(c.options||[]).map((o,j)=>`<label style="display:block"><input type="radio" name="${id}_${n}" value="${j}"> ${esc(o)}</label>`).join('')}<div class="due" hidden>${esc(c.explain)}</div></fieldset>`).join('')}<p><button type="button" data-a="grade">Chấm điểm</button> <b></b></p></form>`}
+function body(){const l=list(tab);if(!l.length)return empty;
+ if(items[tab])return l.map((x,i)=>`<article>${items[tab](x,i)}</article>`).join('');
+ return l.map(x=>{const k=key(tab,x);return `<article>${front(tab,x)}${back(tab,x)}<p><button data-a="add" data-k="${esc(k)}" class="${cards[k]?'on':''}">${cards[k]?'Đã lưu flashcard':'Lưu flashcard'}</button> <button data-a="say" data-t="${esc(x.word||x.char||x.pattern)}">Phát âm</button></p></article>`}).join('')}
+function review(){const k=due().find(find),el=$('#card');if(!el)return;
+ if(!k){el.innerHTML='<article>Bạn đã ôn xong. Lưu thêm thẻ ở Từ vựng, Kanji hoặc Ngữ pháp.</article>';return}
+ const t=k.split('|')[0],x=find(k);
+ el.innerHTML=`<article>${front(t,x)}<button data-a="flip">Lật thẻ</button><div hidden id="ans">${back(t,x)}<p><button data-a="no" data-k="${esc(k)}">Quên</button> <button data-a="yes" data-k="${esc(k)}">Nhớ</button> <button data-a="del" data-k="${esc(k)}">Xoá thẻ</button></p></div></article>`}
+function render(){speechSynthesis.cancel();
+ $('#lv').innerHTML=LV.map(v=>`<button data-a="lv" data-v="${v}" class="${v===level?'on':''}">${v}</button>`).join('');
+ $('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-a="tab" data-v="${k}" class="${k===tab?'on':''}">${v}</button>`).join('');
+ $('#m').innerHTML=view[tab]?view[tab]():`<p><input class="wide" id="q" placeholder="Tìm trong ${TABS[tab]} ${level}" value="${esc(q)}"></p><div id="list">${body()}</div>`;
+ if(tab==='home')review()}
+function media(src,video){$('#player').innerHTML=`<${video?'video':'audio'} controls src="${esc(src)}"></${video?'video':'audio'}>`}
+function openLink(){const u=$('#url').value.trim(),id=u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)?.[1];
+ save('shadow',{url:u,script:$('#script').value});
+ if(id)$('#player').innerHTML=`<iframe allow="autoplay;fullscreen" src="https://www.youtube.com/embed/${id}?enablejsapi=1"></iframe>`;
+ else if(/^https?:/.test(u))media(u,/\.(mp4|webm)/i.test(u));else alert('Link chưa đúng')}
+
+const act={
+ lv:b=>{level=b.dataset.v;save('level',level);render()},
+ tab:b=>{tab=b.dataset.v;q='';render()},
+ add:b=>{const k=b.dataset.k;if(!cards[k])cards[k]={step:0,due:today(1)};save('cards',cards);b.className='on';b.textContent='Đã lưu flashcard'},
+ say:b=>speak(b.dataset.t),
+ flip:()=>$('#ans').hidden=false,
+ yes:b=>{const c=cards[b.dataset.k];c.due=today(DAYS[c.step]);c.step=Math.min(c.step+1,DAYS.length-1);save('cards',cards);render()},
+ no:b=>{cards[b.dataset.k]={step:0,due:today(1)};save('cards',cards);render()},
+ del:b=>{delete cards[b.dataset.k];save('cards',cards);render()},
+ tts:b=>speak(list('listening')[b.dataset.i].script,+$(`[data-speed="${b.dataset.i}"]`).value),
+ open:openLink,
+ grade:b=>{let ok=0;const f=b.closest('form'),s=f.querySelectorAll('fieldset');s.forEach(x=>{const c=x.querySelector(':checked'),d=x.querySelector('div'),right=c&&+c.value===+x.dataset.ans;ok+=!!right;d.hidden=false;d.textContent=(right?'Đúng. ':'Sai. Đáp án số '+(+x.dataset.ans+1)+'. ')+d.textContent});f.querySelector('b').textContent=ok+'/'+s.length;b.disabled=true},
+ notify:async()=>{if(!('Notification'in window))return alert('Trình duyệt chưa hỗ trợ');if(await Notification.requestPermission()==='granted'){save('noti','');remind()}},
+ export:()=>{const out={cards};TYPES.forEach(t=>out[t]=all(t));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='nihongo-backup.json';a.click()}
+};
+async function remind(){const n=due().length;if(!n||window.Notification?.permission!=='granted'||load('noti','')===today())return;
+ const r=await navigator.serviceWorker?.getRegistration();if(r){r.showNotification('Đến giờ ôn tập',{body:n+' thẻ đang chờ bạn'});save('noti',today())}}
+document.onclick=e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b)};
+document.oninput=e=>{const t=e.target;if(t.id==='q'){q=t.value;$('#list').innerHTML=body()}if(t.id==='script')save('shadow',{url:$('#url').value,script:t.value})};
+document.onchange=async e=>{const t=e.target;
+ if(t.dataset.speed){const v=+t.value,i=t.dataset.speed;const m=i==='sh'?$('#player audio,#player video'):$('#au'+i);if(m)m.playbackRate=v;
+  if(i==='sh')$('#player iframe')?.contentWindow.postMessage(JSON.stringify({event:'command',func:'setPlaybackRate',args:[v]}),'*')}
+ if(t.id==='file'&&t.files[0]){media(URL.createObjectURL(t.files[0]),t.files[0].type.startsWith('video'))}
+ if(t.id==='loop'){const m=$('#player audio,#player video');if(m)m.loop=t.checked}
+ if(t.id==='imp'&&t.files[0]){try{const d=JSON.parse(await t.files[0].text());let n=0;
+  TYPES.forEach(k=>{if(Array.isArray(d[k])){const m=new Map((mine[k]||[]).map(x=>[key(k,x),x]));d[k].forEach(x=>{if(LV.includes(x.level)){m.set(key(k,x),x);n++}});mine[k]=[...m.values()]}});
+  if(d.cards){Object.assign(cards,d.cards);save('cards',cards)}save('mine',mine);alert('Đã nạp '+n+' mục')}catch{alert('File JSON bị lỗi')}t.value=''}};
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+fetch('data.json').then(r=>r.json()).then(d=>base=d).catch(()=>{}).finally(()=>{render();remind()});
+</script></body></html>
